@@ -70,7 +70,17 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then
             exe=build/bin/PuyoPuyoTsuRecomp.exe
             cp "$exe" "$out/"
-            ldd "$exe" | awk '$3 ~ /^\/mingw64\// {print $3}' | while read -r dll; do cp "$dll" "$out/"; done
+            # copy every MinGW library the program needs, and what those need
+            copy_deps() {
+              for dll in $(objdump -p "$1" | tr -d '\r' | awk '/DLL Name:/ {print $3}'); do
+                if [ -f "/mingw64/bin/$dll" ] && [ ! -f "$out/$dll" ]; then
+                  cp "/mingw64/bin/$dll" "$out/"
+                  copy_deps "$out/$dll"
+                fi
+              done
+            }
+            copy_deps "$exe"
+            ls "$out"/*.dll
           else
             cp build/bin/PuyoPuyoTsuRecomp "$out/"
           fi
