@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "project": "PuyoPuyoTsuRecomp",
+  "version": "0.1.0",
+  "programs": [
+    {
+      "target": "PuyoPuyoTsuRecomp",
+      "name": "Puyo Puyo Tsu",
+      "prefix": "puyo2",
+      "game": "game",
+      "rom": "puyo2.bin",
+      "cover": "boxart.jpg",
+      "sources": [
+        "game/puyo2_spec.c"
+      ],
+      "cartridge": {
+        "crc32": "25B7B2AA",
+        "sha256": "00800108cea1052e5cb53f630d787191582073774141f7ca0f3a1b3a1058fdd0",
+        "size": 2097152,
+        "serial": "GM T-66013 -01"
+      },
+      "mods": []
+    }
+  ]
+}

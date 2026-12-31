@@ -1,0 +1,191 @@
+# JMP-table dispatch audit
+# total sites: 169
+#
+# Summary:
+#   static_target            153  (JMP with statically resolved target — safe)
+#   in_function_switch         0  (JMP(PC,Dn.W) compiled to in-function switch+goto — safe, this is the Duff's-device fix)
+#   dynamic_register          16  (JMP (An)/(d,An)/(An,Xn) — runtime address from register, safe via call_by_address)
+#   fallback_hybrid                — JMP(PC,Dn.W) routed through hybrid_jmp_interpret; subdivided:
+#     function_entry           0    (base IS a registered function — call_by_address resolves it directly)
+#     bra_w_trampoline         0    (base opcode = 0x6000; runtime miss feedback works)
+#     offset_table             0    (base is a dc.w (target-base) table; 1+ entries decode to functions — runtime resolves it)
+#     INTERIOR_UNRESOLVED      0    (DANGER: base is interior to a function, NOT one of the safe patterns above — silent failure class like pre-fix CPZ)
+#     external_unresolved      0    (base outside any known function — investigate)
+#   unsupported                0  (decoder hit a JMP mode the emitter doesn't handle)
+#
+# When `interior_unresolved` is non-zero, inspect each site — these are
+# Sonic-2-CPZ-style silent-failure candidates. Either the recompiler's
+# Duff's-device probe (probe_pc_idx_targets) didn't match, or the table
+# really is a new pattern that needs new codegen support.
+#
+# Format: <jmp_addr>  in func <func>  base <base>  kind=<kind>[ targets=N]
+
+$00229C  in func $00225C  base $0017D6  kind=static_target
+$0022DE  in func $00225C  base $0017D6  kind=static_target
+$0034BE  in func $0034AC  base $01B1B8  kind=static_target
+$0034D6  in func $0034C4  base $01B1B8  kind=static_target
+$0034EE  in func $0034DC  base $01B1B8  kind=static_target
+$003536  in func $0034F4  base $01B1B8  kind=static_target
+$00356A  in func $003548  base $01B1B8  kind=static_target
+$0037B0  in func $00378A  base $00A6B4  kind=static_target
+$003C1C  in func $003BB4  base $01B1B8  kind=static_target
+$003D32  in func $003CDE  base $00AA70  kind=static_target
+$003D4E  in func $003CDE  base $001152  kind=static_target
+$00422A  in func $0040E4  base $01B1B8  kind=static_target
+$00502A  in func $004F84  base $005BB6  kind=static_target
+$005738  in func $0056E4  base $000ED2  kind=static_target
+$00574E  in func $0056E4  base $008AB8  kind=static_target
+$005FA6  in func $005F74  base $008AB8  kind=static_target
+$0068D6  in func $0068A0  base $000ED2  kind=static_target
+$0069AA  in func $006992  base $000000  kind=dynamic_register
+$0069D6  in func $0069AC  base $008AB8  kind=static_target
+$006B56  in func $006B30  base $0015A6  kind=static_target
+$006B5C  in func $006B30  base $001560  kind=static_target
+$006CFE  in func $006CD0  base $01B1B8  kind=static_target
+$006D0C  in func $006CD0  base $008AB8  kind=static_target
+$0070A6  in func $007094  base $000000  kind=dynamic_register
+$0070D6  in func $0070BA  base $005BB6  kind=static_target
+$007748  in func $007726  base $001152  kind=static_target
+$007794  in func $00778C  base $001152  kind=static_target
+$007834  in func $007800  base $001476  kind=static_target
+$007872  in func $007800  base $0014A4  kind=static_target
+$007C92  in func $007C60  base $008AB8  kind=static_target
+$007CB4  in func $007C9A  base $01B1B8  kind=static_target
+$007EDE  in func $007EDE  base $008AB8  kind=static_target
+$007FBE  in func $007F74  base $008EFE  kind=static_target
+$007FEC  in func $007FC4  base $000000  kind=dynamic_register
+$0092DE  in func $0092B6  base $000000  kind=dynamic_register
+$00A1E4  in func $00A1A6  base $000000  kind=dynamic_register
+$00A204  in func $00A1F6  base $000000  kind=dynamic_register
+$00A2E8  in func $00A23A  base $01B1B8  kind=static_target
+$00A38A  in func $00A23A  base $01B1B8  kind=static_target
+$00A3C4  in func $00A390  base $01B1B8  kind=static_target
+$00A3E0  in func $00A3CA  base $01B1B8  kind=static_target
+$00A616  in func $00A60E  base $008AB8  kind=static_target
+$00A768  in func $00A6BE  base $008AB8  kind=static_target
+$00A818  in func $00A7BC  base $001180  kind=static_target
+$00A882  in func $00A850  base $001476  kind=static_target
+$00AB52  in func $00AB48  base $008AB8  kind=static_target
+$00AE2E  in func $00ADF2  base $008AB8  kind=static_target
+$00B14A  in func $00B118  base $001012  kind=static_target
+$00B71A  in func $00B6F4  base $000000  kind=dynamic_register
+$00BA42  in func $00BA2A  base $008AB8  kind=static_target
+$00BAF2  in func $00BA8C  base $008AB8  kind=static_target
+$00BB3E  in func $00BB30  base $008AB8  kind=static_target
+$00BC1E  in func $00BC12  base $01B1B8  kind=static_target
+$00BEDC  in func $00BEC2  base $008AB8  kind=static_target
+$00C07A  in func $00C044  base $01B1B8  kind=static_target
+$00C102  in func $00C0E6  base $0013F8  kind=static_target
+$00C130  in func $00C108  base $0013F8  kind=static_target
+$00C15C  in func $00C136  base $008A78  kind=static_target
+$00C1D4  in func $00C1B0  base $0013F8  kind=static_target
+$00C3A0  in func $00C39A  base $0013A8  kind=static_target
+$00C3A8  in func $00C39A  base $001340  kind=static_target
+$00C626  in func $00C5B0  base $0015A6  kind=static_target
+$00C6DA  in func $00C6A2  base $0015A6  kind=static_target
+$00C7E4  in func $00C7DA  base $0016B0  kind=static_target
+$00C846  in func $00C81C  base $008AB8  kind=static_target
+$00CA40  in func $00C856  base $008AB8  kind=static_target
+$00CCDE  in func $00CCD6  base $000000  kind=dynamic_register
+$00CF3C  in func $00CF32  base $008AB8  kind=static_target
+$00D02A  in func $00D012  base $000000  kind=dynamic_register
+$00D1A4  in func $00D0E2  base $008B34  kind=static_target
+$00D802  in func $00D802  base $008AB8  kind=static_target
+$012A46  in func $012A38  base $008B34  kind=static_target
+$012ACE  in func $012AC0  base $008B34  kind=static_target
+$012B24  in func $012AF2  base $008B34  kind=static_target
+$012BA2  in func $012B34  base $008AB8  kind=static_target
+$012C6E  in func $012C5E  base $000000  kind=dynamic_register
+$013636  in func $0135C6  base $008B34  kind=static_target
+$013810  in func $0137D4  base $008B34  kind=static_target
+$0139A2  in func $013958  base $008B34  kind=static_target
+$013E4C  in func $013E1C  base $00188C  kind=static_target
+$013EA8  in func $013E1C  base $00188C  kind=static_target
+$014072  in func $014072  base $008AB8  kind=static_target
+$0140C8  in func $0140AE  base $008B34  kind=static_target
+$014E42  in func $014E36  base $008AB8  kind=static_target
+$014E7E  in func $014E66  base $0150AC  kind=static_target
+$014EA8  in func $014E84  base $001054  kind=static_target
+$014EC6  in func $014EAE  base $001054  kind=static_target
+$014EE0  in func $014ECC  base $0150AC  kind=static_target
+$014FB2  in func $014EE6  base $0077BA  kind=static_target
+$01509A  in func $015070  base $001054  kind=static_target
+$01514C  in func $01510E  base $000000  kind=dynamic_register
+$015180  in func $015180  base $008AB8  kind=static_target
+$0151C0  in func $0151A0  base $001054  kind=static_target
+$01531E  in func $015314  base $0089FA  kind=static_target
+$01539A  in func $015384  base $008AB8  kind=static_target
+$015430  in func $0153E4  base $015470  kind=static_target
+$01546A  in func $015456  base $008AB8  kind=static_target
+$015522  in func $01550E  base $008AB8  kind=static_target
+$01560E  in func $015600  base $008AB8  kind=static_target
+$015680  in func $015624  base $008F5E  kind=static_target
+$0157B0  in func $0157A0  base $008AB8  kind=static_target
+$015832  in func $0157FE  base $008F5E  kind=static_target
+$0158DE  in func $015844  base $008AB8  kind=static_target
+$015B4A  in func $015B24  base $008EFE  kind=static_target
+$015B50  in func $015B50  base $008AB8  kind=static_target
+$015D10  in func $015CFE  base $000000  kind=dynamic_register
+$015DC0  in func $015DC0  base $000DBC  kind=static_target
+$015DD8  in func $015DC6  base $0018CA  kind=static_target
+$015DE4  in func $015DDE  base $002128  kind=static_target
+$015DEA  in func $015DDE  base $002160  kind=static_target
+$015E08  in func $015E08  base $01B1B8  kind=static_target
+$015E0E  in func $015E0E  base $01B1B8  kind=static_target
+$015E1A  in func $015E14  base $01B2C2  kind=static_target
+$015E26  in func $015E20  base $01B1A6  kind=static_target
+$015E2C  in func $015E2C  base $01B1E8  kind=static_target
+$015E4C  in func $015E3A  base $016E3C  kind=static_target
+$015E6A  in func $015E52  base $000000  kind=dynamic_register
+$015F46  in func $015F18  base $016E3C  kind=static_target
+$01605E  in func $016058  base $008AB8  kind=static_target
+$0168EC  in func $0168E6  base $003338  kind=static_target
+$016922  in func $0168F2  base $00225C  kind=static_target
+$016954  in func $016930  base $01297A  kind=static_target
+$0169A8  in func $0169A2  base $014D58  kind=static_target
+$016B2A  in func $016AA0  base $0018CA  kind=static_target
+$016BF0  in func $016BCC  base $001DB0  kind=static_target
+$016CC2  in func $016CA0  base $001092  kind=static_target
+$016D5C  in func $016D2E  base $001092  kind=static_target
+$016DBA  in func $016D62  base $0010F0  kind=static_target
+$016DDE  in func $016DC0  base $0010F0  kind=static_target
+$016E0C  in func $016DE4  base $001092  kind=static_target
+$01B0F2  in func $01B0D8  base $046000  kind=static_target
+$01B106  in func $01B0FE  base $046004  kind=static_target
+$01D8FE  in func $01D8D0  base $02584C  kind=static_target
+$01D932  in func $01D904  base $02584C  kind=static_target
+$01D966  in func $01D938  base $02584C  kind=static_target
+$01DB98  in func $01DB8A  base $008AB8  kind=static_target
+$01DBF8  in func $01DBAC  base $02584C  kind=static_target
+$01DC70  in func $01DC3E  base $02584C  kind=static_target
+$01DD68  in func $01DD68  base $008AB8  kind=static_target
+$01E300  in func $01E2B4  base $0018CA  kind=static_target
+$01E370  in func $01E370  base $008B34  kind=static_target
+$01E4C2  in func $01E480  base $008BE0  kind=static_target
+$01E790  in func $01E790  base $008AB8  kind=static_target
+$01F704  in func $01F6CE  base $008AB8  kind=static_target
+$01F72A  in func $01F6CE  base $008AB8  kind=static_target
+$01F750  in func $01F6CE  base $008AB8  kind=static_target
+$020F0A  in func $020F0A  base $008AB8  kind=static_target
+$0215E2  in func $0215E2  base $008AB8  kind=static_target
+$021760  in func $021754  base $008AB8  kind=static_target
+$0218CE  in func $0218C0  base $008AB8  kind=static_target
+$021B50  in func $021B0A  base $008AB8  kind=static_target
+$021BB6  in func $021B66  base $008AB8  kind=static_target
+$021CB6  in func $021CB0  base $008AB8  kind=static_target
+$021D4C  in func $021CBC  base $0089FA  kind=static_target
+$022560  in func $022552  base $008AB8  kind=static_target
+$02264A  in func $02263C  base $008AB8  kind=static_target
+$0227C8  in func $0227BE  base $008AB8  kind=static_target
+$0228CE  in func $022886  base $008AB8  kind=static_target
+$022B9A  in func $022B9A  base $008AB8  kind=static_target
+$02361E  in func $023610  base $008AB8  kind=static_target
+$0237CE  in func $0237B6  base $0089FA  kind=static_target
+$02391E  in func $0238CA  base $008A54  kind=static_target
+$023F98  in func $023F78  base $008AB8  kind=static_target
+$024C44  in func $024C44  base $008AB8  kind=static_target
+$02516C  in func $025146  base $008AB8  kind=static_target
+$025408  in func $0253DA  base $0089FA  kind=static_target
+$0259A6  in func $02599E  base $000000  kind=dynamic_register
+$046478  in func $046476  base $000000  kind=dynamic_register
+$0473EE  in func $0473EE  base $000000  kind=dynamic_register

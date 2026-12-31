@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.24)
+set(GENESIS_RECOMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/segagenesisrecomp" CACHE PATH "Genesis engine checkout")
+include("${GENESIS_RECOMP_ROOT}/cmake/GenesisTitle.cmake")
+
+# If the generated C code is committed in pregenerated/, compile that instead
+# of generating it from the ROM. This replaces the engine's generator function.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/pregenerated/puyo2/puyo2_dispatch.c")
+    set(RECOMP_ROOT "${GENESIS_RECOMP_ROOT}")
+    include("${GENESIS_RECOMP_ROOT}/cmake/GenesisRecompGenerated.cmake")
+    function(genesisrecomp_add_generated_sources OUT_VAR PREFIX)
+        set(_gen "${CMAKE_SOURCE_DIR}/pregenerated/${PREFIX}")
+        file(GLOB _parts CONFIGURE_DEPENDS "${_gen}/${PREFIX}_part*.c")
+        set(_sources ${_parts} "${_gen}/${PREFIX}_dispatch.c" "${_gen}/${PREFIX}_layout.c")
+        set_source_files_properties(${_sources} PROPERTIES GENESIS_PROGRAM_PREFIX "${PREFIX}")
+        add_custom_target("genesisrecomp_generate_${PREFIX}")
+        set(${OUT_VAR} ${_sources} PARENT_SCOPE)
+        set(${OUT_VAR}_HEADER "${_gen}/${PREFIX}_decls.h" PARENT_SCOPE)
+        set(${OUT_VAR}_CYCLES "${_gen}/${PREFIX}_cycles.c" PARENT_SCOPE)
+        set(${OUT_VAR}_CODE_MAP "${_gen}/${PREFIX}_code.txt" PARENT_SCOPE)
+        set(${OUT_VAR}_DIR "${_gen}" PARENT_SCOPE)
+        set(${OUT_VAR}_ROM "none" PARENT_SCOPE)
+        set(${OUT_VAR}_TARGET "genesisrecomp_generate_${PREFIX}" PARENT_SCOPE)
+    endfunction()
+endif()
+
+genesisrecomp_add_title(MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/title.json")

@@ -1,0 +1,100 @@
+name: Release builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, for example 0.1.0'
+        required: true
+        default: '0.1.0'
+      publish:
+        description: 'Publish a GitHub release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            name: windows-x64
+            shell: 'msys2 {0}'
+          - os: ubuntu-24.04
+            name: linux-x64
+            shell: bash
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install tools (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: >-
+            zip
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-python
+
+      - name: Install tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libsdl2-dev libgl1-mesa-dev zip
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          out=dist/PuyoPuyoTsuRecomp
+          mkdir -p "$out"
+          cp -r build/bin/assets "$out/"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            exe=build/bin/PuyoPuyoTsuRecomp.exe
+            cp "$exe" "$out/"
+            ldd "$exe" | awk '$3 ~ /^\/mingw64\// {print $3}' | while read -r dll; do cp "$dll" "$out/"; done
+          else
+            cp build/bin/PuyoPuyoTsuRecomp "$out/"
+          fi
+          if [ -f README.md ]; then cp README.md "$out/README.txt"; fi
+          (cd dist && zip -qr "PuyoPuyoTsuRecomp-${{ inputs.version }}-${{ matrix.name }}.zip" PuyoPuyoTsuRecomp)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ inputs.version }}" ./*.zip --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "v${{ inputs.version }}" --notes "Bring your own ROM."
